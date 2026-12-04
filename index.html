@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hibrit TV · Dijital Ekran Sistemi</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh; background: #07080b; color: #e8eaf0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 20px;
+      background-image:
+        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(0, 230, 118, 0.10), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 85% 90%, rgba(219, 39, 119, 0.10), transparent 70%);
+    }
+    .wall { display: flex; gap: 6px; margin-bottom: 36px; }
+    .tv {
+      width: 74px; height: 46px; border: 2px solid #2a2d36; border-radius: 6px;
+      background: linear-gradient(90deg, #00e676, #38bdf8, #db2777);
+      background-size: 300% 100%; opacity: 0.9;
+    }
+    .tv:nth-child(1) { background-position: 0% 0; }
+    .tv:nth-child(2) { background-position: 50% 0; }
+    .tv:nth-child(3) { background-position: 100% 0; }
+    h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: -0.02em; text-align: center; }
+    h1 span { color: #00e676; }
+    .lead { color: #9aa0ad; max-width: 520px; text-align: center; margin: 14px 0 40px; line-height: 1.6; }
+    .cards { display: grid; grid-template-columns: 1fr; gap: 18px; width: 100%; max-width: 360px; }
+    a.card {
+      display: block; text-decoration: none; color: inherit; padding: 26px;
+      background: #111318; border: 1px solid #22252e; border-radius: 16px;
+      transition: transform .2s, border-color .2s;
+    }
+    a.card:hover { transform: translateY(-3px); }
+    a.card.screen:hover { border-color: #00e676; }
+    .icon { font-size: 30px; margin-bottom: 12px; }
+    .card h2 { font-size: 1.25rem; margin-bottom: 6px; }
+    .card p { color: #8b919e; font-size: 14px; line-height: 1.5; }
+    .go { margin-top: 16px; font-weight: 700; font-size: 14px; }
+    .screen .go { color: #00e676; }
+    .steps { margin-top: 44px; max-width: 640px; width: 100%; color: #8b919e; font-size: 14px; line-height: 1.8; }
+    .steps b { color: #e8eaf0; }
+  </style>
+</head>
+<body>
+  <div class="wall"><div class="tv"></div><div class="tv"></div><div class="tv"></div></div>
+  <h1>Hibrit <span>TV</span> Ekranı</h1>
+  <p class="lead">Menülerinizi tek tek TV'lerde gösterin ya da 3 ekranı birleştirip senkron dev video şovu oynatın.</p>
+
+  <div class="cards">
+    <a class="card screen" href="/ekran">
+      <div class="icon">📺</div>
+      <h2>Ekran</h2>
+      <p>TV tarayıcısında açın. Grup kodu ve konum (Sol / Orta / Sağ) burada görünür.</p>
+      <div class="go">Ekranı aç →</div>
+    </a>
+  </div>
+
+  <div class="steps">
+    <b>Nasıl kullanılır?</b><br>
+    1. Her TV'de <b>Ekran</b> sayfasını açın ve sağ alttan aynı Grup Kodunu girin.<br>
+    2. Her TV için konumu seçin: 1 = Sol, 2 = Orta, 3 = Sağ.
+  </div>
+</body>
+</html>
