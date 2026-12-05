@@ -105,3 +105,34 @@
 
       <label style="display:block; margin-bottom:6px; color:#9ca3af;">Kenar Kırpma (Overscan) Ayarı:</label>
       <div class="row">
+        <button class="btn" onclick="setScale(0.95)">%95</button>
+        <button class="btn" onclick="setScale(0.98)">%98</button>
+        <button class="btn" onclick="setScale(1.0)">%100 Tam</button>
+      </div>
+
+      <div class="row" style="margin-top:20px;">
+        <button class="btn" style="background:#059669;" onclick="saveMenu()">Kaydet</button>
+        <button class="btn" style="background:#dc2626;" onclick="closeMenu()">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var SB_URL = 'https://vrdrsgfbxjyaksfevodh.supabase.co';
+    var SB_KEY = 'sb_publishable_XwXkf_A6_-x-7nbTpKSkAA_W4BghZux';
+
+    var memStore = {};
+    function safeGet(k) {
+      try { return localStorage.getItem(k); } catch (e) { return memStore[k] || null; }
+    }
+    function safeSet(k, v) {
+      memStore[k] = String(v);
+      try { localStorage.setItem(k, String(v)); } catch (e) {}
+    }
+
+    var params = new URLSearchParams(window.location.search);
+    var urlCode = params.get('code');
+    var urlPos = parseInt(params.get('pos'), 10);
+    var urlScale = parseFloat(params.get('scale'));
+
+    var screenCode = safeGet
