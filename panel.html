@@ -9,11 +9,12 @@
     .box { max-width: 600px; margin: auto; background: #fff; padding: 20px; border-radius: 14px; }
     input, button { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; box-sizing: border-box; }
     button { background: #2563eb; color: #fff; border: none; font-weight: bold; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
     .tab { padding: 10px 4px; background: #eee; border-radius: 8px; text-align: center; cursor: pointer; font-size: 13px; font-weight: bold; }
     .tab.active { background: #2563eb; color: #fff; }
     .tab.wall.active { background: #db2777; color: #fff; }
-    .card { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 8px; margin-top: 8px; border-radius: 8px; }
+    .card { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 8px; margin-top: 8px; border-radius: 8px; gap: 10px; }
     .card img, .card video { width: 60px; height: 40px; object-fit: cover; border-radius: 4px; }
     .del { width: auto; background: #ef4444; padding: 6px 12px; margin: 0; }
   </style>
@@ -23,7 +24,7 @@
     <h2 style="text-align:center;">📺 TV & Video Wall Paneli</h2>
     <div id="login">
       <input type="text" id="code" maxlength="6" placeholder="6 Haneli Grup Kodu">
-      <button onclick="connect()">Bağlan</button>
+      <button id="cbtn" onclick="connect()">Bağlan</button>
     </div>
     <div id="panel" style="display:none;">
       <p style="text-align:center; color:green;"><b>Grup Kodu: <span id="gcode"></span></b></p>
@@ -34,18 +35,21 @@
         <div class="tab wall" id="tw" onclick="setTab('wall', 0)">🎬 Şov</div>
       </div>
       <p id="desc" style="font-size:13px; color:#555;">1. Ekran (Sol) için menü yükleyin.</p>
-      <input type="file" id="file" accept="image/*,video/*">
-      <input type="number" id="dur" value="15" placeholder="Süre (Saniye)">
+      <input type="file" id="file" accept="image/*,video/*" onchange="onFileChange()">
+      <input type="number" id="dur" value="15" min="1" step="0.5" placeholder="Süre (Saniye)">
       <button id="ubtn" onclick="upload()">Yükle</button>
       <div id="list"></div>
     </div>
   </div>
 
   <script>
-const URL_SB = 'https://vrdrsgfbxjyaksfevodh.supabase.co';
+    const URL_SB = 'https://vrdrsgfbxjyaksfevodh.supabase.co';
     const KEY_SB = 'sb_publishable_XwXkf_A6_-x-7nbTpKSkAA_W4BghZux';
     const H_SB = { 'apikey': KEY_SB, 'Authorization': 'Bearer ' + KEY_SB };
     let gCode = '', mode = 'screen', sNo = 1;
+
+    const savedCode = localStorage.getItem('panel_group_code') || '';
+    if (savedCode) document.getElementById('code').value = savedCode;
 
     function setTab(m, n) {
       mode = m; sNo = n;
@@ -62,23 +66,52 @@ const URL_SB = 'https://vrdrsgfbxjyaksfevodh.supabase.co';
 
     async function connect() {
       const c = document.getElementById('code').value.trim();
-      const r = await fetch(`${URL_SB}/rest/v1/screens?code=eq.${c}`, { headers: H_SB });
-      const d = await r.json();
-      if (!d.length) return alert('Ekran bulunamadı!');
-      gCode = c;
-      document.getElementById('gcode').innerText = gCode;
-      document.getElementById('login').style.display = 'none';
-      document.getElementById('panel').style.display = 'block';
-      loadList();
+      if (!c) return alert('Grup kodu girin!');
+      const btn = document.getElementById('cbtn');
+      btn.disabled = true;
+      try {
+        const r = await fetch(`${URL_SB}/rest/v1/screens?code=eq.${encodeURIComponent(c)}`, { headers: H_SB });
+        const d = await r.json();
+        if (!Array.isArray(d) || !d.length) {
+          btn.disabled = false;
+          return alert('Ekran bulunamadı!');
+        }
+        gCode = c;
+        localStorage.setItem('panel_group_code', gCode);
+        document.getElementById('gcode').innerText = gCode;
+        document.getElementById('login').style.display = 'none';
+        document.getElementById('panel').style.display = 'block';
+        loadList();
+      } catch (e) {
+        btn.disabled = false;
+        alert('Bağlantı hatası oluştu.');
+      }
     }
 
     function getVidDur(f) {
       return new Promise(res => {
         const v = document.createElement('video');
-        v.onloadedmetadata = () => res(v.duration || 10);
-        v.onerror = () => res(10);
-        v.src = URL.createObjectURL(f);
+        const objUrl = URL.createObjectURL(f);
+        v.onloadedmetadata = () => {
+          const d = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 10;
+          URL.revokeObjectURL(objUrl);
+          res(d);
+        };
+        v.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          res(10);
+        };
+        v.src = objUrl;
       });
+    }
+
+    async function onFileChange() {
+      const f = document.getElementById('file').files[0];
+      if (!f) return;
+      if (f.type.startsWith('video/')) {
+        const d = await getVidDur(f);
+        document.getElementById('dur').value = Math.max(1, Math.round(d * 10) / 10);
+      }
     }
 
     async function upload() {
@@ -87,53 +120,64 @@ const URL_SB = 'https://vrdrsgfbxjyaksfevodh.supabase.co';
       const btn = document.getElementById('ubtn');
       btn.disabled = true; btn.innerText = 'Yükleniyor...';
 
-      let dur = parseFloat(document.getElementById('dur').value) || 15;
-      const isVid = f.type.startsWith('video/');
-      if (isVid) dur = await getVidDur(f);
+      try {
+        let dur = parseFloat(document.getElementById('dur').value) || 15;
+        const isVid = f.type.startsWith('video/');
+        if (isVid && (!document.getElementById('dur').value || parseFloat(document.getElementById('dur').value) <= 0)) {
+          dur = await getVidDur(f);
+        }
 
-      const name = `${gCode}_${Date.now()}.${f.name.split('.').pop()}`;
-      const up = await fetch(`${URL_SB}/storage/v1/object/signage-media/${name}`, {
-        method: 'POST',
-        headers: { ...H_SB, 'Content-Type': f.type },
-        body: f
-      });
-      if (!up.ok) { btn.disabled = false; return alert('Yükleme hatası'); }
+        const ext = (f.name.split('.').pop() || 'bin').toLowerCase();
+        const name = `${gCode}_${Date.now()}.${ext}`;
+        const up = await fetch(`${URL_SB}/storage/v1/object/signage-media/${name}`, {
+          method: 'POST',
+          headers: { ...H_SB, 'Content-Type': f.type || 'application/octet-stream' },
+          body: f
+        });
+        if (!up.ok) throw new Error('upload_failed');
 
-      const pubUrl = `${URL_SB}/storage/v1/object/public/signage-media/${name}`;
-      await fetch(`${URL_SB}/rest/v1/media_items`, {
-        method: 'POST',
-        headers: { ...H_SB, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          screen_code: gCode,
-          screen_no: mode === 'wall' ? 0 : sNo,
-          is_wall: mode === 'wall',
-          url: pubUrl,
-          type: isVid ? 'video' : 'image',
-          duration: dur
-        })
-      });
-      document.getElementById('file').value = '';
-      btn.disabled = false; btn.innerText = 'Yükle';
-      loadList();
+        const pubUrl = `${URL_SB}/storage/v1/object/public/signage-media/${name}`;
+        const ins = await fetch(`${URL_SB}/rest/v1/media_items`, {
+          method: 'POST',
+          headers: { ...H_SB, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            screen_code: gCode,
+            screen_no: mode === 'wall' ? 0 : sNo,
+            is_wall: mode === 'wall',
+            url: pubUrl,
+            type: isVid ? 'video' : 'image',
+            duration: dur
+          })
+        });
+        if (!ins.ok) throw new Error('insert_failed');
+
+        document.getElementById('file').value = '';
+        await loadList();
+      } catch (e) {
+        alert('Yükleme hatası');
+      } finally {
+        btn.disabled = false; btn.innerText = 'Yükle';
+      }
     }
 
     async function loadList() {
       const q = mode === 'wall'
-        ? `screen_code=eq.${gCode}&is_wall=eq.true&order=created_at.asc`
-        : `screen_code=eq.${gCode}&is_wall=eq.false&screen_no=eq.${sNo}&order=created_at.asc`;
+        ? `screen_code=eq.${encodeURIComponent(gCode)}&is_wall=eq.true&order=created_at.asc`
+        : `screen_code=eq.${encodeURIComponent(gCode)}&is_wall=eq.false&screen_no=eq.${sNo}&order=created_at.asc`;
       const r = await fetch(`${URL_SB}/rest/v1/media_items?${q}`, { headers: H_SB });
       const d = await r.json();
       const list = document.getElementById('list');
       list.innerHTML = '';
       (d || []).forEach(i => {
-        const media = i.type === 'video' ? `<video src="${i.url}"></video>` : `<img src="${i.url}">`;
-        list.innerHTML += `<div class="card"><div>${media} ${i.duration.toFixed(1)} sn</div>
+        const media = i.type === 'video' ? `<video src="${i.url}" muted></video>` : `<img src="${i.url}">`;
+        const sec = parseFloat(i.duration) || 0;
+        list.innerHTML += `<div class="card"><div>${media} ${sec.toFixed(1)} sn</div>
           <button class="del" onclick="del('${i.id}')">Sil</button></div>`;
       });
     }
 
     async function del(id) {
-      await fetch(`${URL_SB}/rest/v1/media_items?id=eq.${id}`, { method: 'DELETE', headers: H_SB });
+      await fetch(`${URL_SB}/rest/v1/media_items?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: H_SB });
       loadList();
     }
   </script>
